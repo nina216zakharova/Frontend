@@ -21,6 +21,12 @@ test('username accepts 3–20 characters after optional @', () => {
   assert.ok(profileFieldErrors({ ...valid, username: 'ab' }).username);
 });
 
+test('short headline accepts 40 characters and rejects 41', () => {
+  assert.equal(PROFILE_LIMITS.headline, 40);
+  assert.equal(profileFieldErrors({ ...valid, headline: 'a'.repeat(40) }).headline, undefined);
+  assert.ok(profileFieldErrors({ ...valid, headline: 'a'.repeat(41) }).headline);
+});
+
 test('all profile text fields accept the backend maximum and reject maximum + 1', () => {
   for (const [field, max] of [
     ['name', PROFILE_LIMITS.name], ['headline', PROFILE_LIMITS.headline],

@@ -441,7 +441,7 @@ export default function PublicProfile() {
               <Stack direction="row" alignItems="center" spacing={1} mb={2}>
                 <HandshakeRoundedIcon sx={{ ...sections.icon, color: COLORS.brown }} />
                 <Typography sx={sections.heading}>
-                  منتورینگ و تبادل مهارت
+                  راهنمایی و تبادل مهارت
                 </Typography>
               </Stack>
 

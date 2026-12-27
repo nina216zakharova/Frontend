@@ -31,7 +31,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
-import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
+import ChatBubbleIcon from "../components/ChatBubbleIcon";
 
 import { useAuth } from "../hooks/useAuth.js";
 import { LOGIN_PATH } from "../services/currentUser";
@@ -705,7 +705,7 @@ export default function SkillSwap() {
               {!isSelfSelected && selectedChatId && (
                 <Button
                   variant="contained"
-                  startIcon={<ChatBubbleOutlineRoundedIcon />}
+                  startIcon={<ChatBubbleIcon />}
                   component={RouterLink}
                   to={isAuthenticated ? `/chat?user=${encodeURIComponent(selectedChatId)}&userName=${encodeURIComponent(selectedChatName)}` : `${LOGIN_PATH}?next=${encodeURIComponent(`/chat?user=${encodeURIComponent(selectedChatId)}&userName=${encodeURIComponent(selectedChatName)}`)}`}
                 >

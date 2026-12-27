@@ -26,6 +26,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ProjectImage, ProjectImagePicker, ProjectTypeField } from "../components/ProjectImage";
 import PageBackNav from "../components/PageBackNav";
 import { validateCustomProjectType } from "../utils/projectTypes";
+import { normalizeProjectSkill, validatePendingProjectSkill, validateProjectSkills } from "../utils/projectValidation";
 
 import {
   deleteProject,
@@ -59,6 +60,7 @@ function EditProject() {
   const [skills, setSkills] = useState([]);
   const [skillInput, setSkillInput] = useState("");
   const [errors, setErrors] = useState({});
+  const skillError = validatePendingProjectSkill(skillInput, skills) || errors.requiredSkills;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -124,7 +126,8 @@ function EditProject() {
   }
 
   function addSkill() {
-    const value = skillInput.replace(/[,،]/g, "").trim();
+    const value = normalizeProjectSkill(skillInput);
+    if (validatePendingProjectSkill(skillInput, skills)) return;
 
     if (
       value &&
@@ -136,11 +139,13 @@ function EditProject() {
     }
 
     setSkillInput("");
+    if (value) setErrors((previous) => ({ ...previous, requiredSkills: "" }));
   }
 
   function handleSkillKeyDown(event) {
     if (event.key === "Enter" || event.key === "," || event.key === "،") {
       event.preventDefault();
+      event.stopPropagation();
       addSkill();
     }
   }
@@ -149,16 +154,18 @@ function EditProject() {
     setSkills((previous) =>
       previous.filter((skill) => skill !== skillToRemove)
     );
+    setErrors((previous) => ({ ...previous, requiredSkills: "" }));
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
 
     const finalSkills = [...skills];
-    const pendingSkill = skillInput.replace(/[,،]/g, "").trim();
+    const pendingSkill = normalizeProjectSkill(skillInput);
+    const pendingError = validatePendingProjectSkill(skillInput, skills);
 
     if (
-      pendingSkill &&
+      !pendingError && pendingSkill &&
       !finalSkills.some(
         (skill) => skill.toLowerCase() === pendingSkill.toLowerCase()
       )
@@ -182,9 +189,8 @@ function EditProject() {
       nextErrors.description = "وارد کردن توضیحات پروژه الزامی است.";
     }
 
-    if (finalSkills.length === 0) {
-      nextErrors.requiredSkills = "حداقل یک مهارت اضافه کنید.";
-    }
+    const finalSkillError = pendingError || validateProjectSkills(finalSkills);
+    if (finalSkillError) nextErrors.requiredSkills = finalSkillError;
 
     const capacity = Number(formData.capacity);
 
@@ -350,13 +356,16 @@ function EditProject() {
                 <TextField
                   label="مهارت‌های موردنیاز"
                   value={skillInput}
-                  onChange={(event) => setSkillInput(event.target.value)}
+                  onChange={(event) => {
+                    setSkillInput(event.target.value);
+                    setErrors((previous) => ({ ...previous, requiredSkills: "" }));
+                  }}
                   onKeyDown={handleSkillKeyDown}
                   onBlur={addSkill}
-                  error={Boolean(errors.requiredSkills)}
+                  error={Boolean(skillError)}
                   helperText={
-                    errors.requiredSkills ||
-                    "برای افزودن هر مهارت، کلید Enter یا ویرگول را فشار دهید."
+                    skillError ||
+                    "برای افزودن مهارت انگلیسی، کلید Enter یا ویرگول را فشار دهید."
                   }
                 />
 

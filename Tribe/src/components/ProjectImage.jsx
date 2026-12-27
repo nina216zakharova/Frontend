@@ -51,8 +51,8 @@ export function ProjectTypeField({ value, onChange, disabled, custom = "", error
         <TextField fullWidth size="small" name="custom_project_type"
           label="نوع دیگر پروژه" value={custom} onChange={onChange}
           disabled={disabled} required error={Boolean(error)}
-          helperText={error || "نوع پروژه را به انگلیسی وارد کنید (مثلاً Art یا Open Source)."}
-          slotProps={{ htmlInput: { maxLength: 100, dir: "ltr" } }} />
+          helperText={error || "نوع پروژه را به فارسی یا انگلیسی وارد کنید (مثلاً بازی‌سازی یا Open Source)."}
+          slotProps={{ htmlInput: { maxLength: 100, dir: "auto" } }} />
       )}
     </Stack>
   );

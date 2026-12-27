@@ -12,7 +12,7 @@ import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import { ProjectImagePicker, ProjectTypeField } from "../components/ProjectImage";
 import { createProject } from "../services/projectService";
-import { validateProject, validateProjectStep } from "../utils/projectValidation";
+import { normalizeProjectSkill, validatePendingProjectSkill, validateProject, validateProjectStep } from "../utils/projectValidation";
 import { fa } from "../utils/fa";
 import { projectTypeLabel, validateCustomProjectType } from "../utils/projectTypes";
 
@@ -62,6 +62,7 @@ function CreateProject({ open = true, onClose, onCreated }) {
   const [saved, setSaved] = useState(false);
   const refs = useRef({});
   const suppressSkillEnterRef = useRef(false);
+  const skillError = validatePendingProjectSkill(skillInput, skills) || errors.requiredSkills;
 
   const dirty = Object.values(form).some((v) => String(v).trim()) || Boolean(skillInput.trim()) || image != null;
 
@@ -98,7 +99,8 @@ function CreateProject({ open = true, onClose, onCreated }) {
   }
 
   function addSkill(raw = skillInput) {
-    const value = raw.replace(/[,،]/g, "").trim();
+    const value = normalizeProjectSkill(raw);
+    if (validatePendingProjectSkill(raw, skills)) return;
     if (!value) {
       setSkillInput("");
       return;
@@ -115,6 +117,7 @@ function CreateProject({ open = true, onClose, onCreated }) {
     const updated = skills.filter((skill) => skill !== value);
     setSkills(updated);
     setForm((old) => ({ ...old, requiredSkills: updated.join(", ") }));
+    setErrors((old) => ({ ...old, requiredSkills: "" }));
   }
 
   function fieldErrors(data, currentStep) {
@@ -132,18 +135,30 @@ function CreateProject({ open = true, onClose, onCreated }) {
   async function next(event) {
     event.preventDefault();
     if (submitting || suppressSkillEnterRef.current) return;
-    const pending = skillInput.replace(/[,،]/g, "").trim();
     const finalSkills = [...skills];
-    if (pending && !finalSkills.some((s) => s.toLowerCase() === pending.toLowerCase())) {
-      finalSkills.push(pending);
+    // Preserve unfinished skill input when returning to an earlier wizard step.
+    if (step >= 2) {
+      const pendingError = validatePendingProjectSkill(skillInput, skills);
+      if (pendingError) {
+        setErrors((old) => ({ ...old, requiredSkills: pendingError }));
+        if (step === 3) setStep(2);
+        refs.current.requiredSkills?.focus();
+        return;
+      }
+      const pending = normalizeProjectSkill(skillInput);
+      if (pending && !finalSkills.some((s) => s.toLowerCase() === pending.toLowerCase())) {
+        finalSkills.push(pending);
+      }
+      setSkills(finalSkills); setSkillInput("");
     }
     const data = { ...form, requiredSkills: finalSkills.join(", ") };
-    setSkills(finalSkills); setSkillInput(""); setForm(data); setMessage("");
+    setForm(data); setMessage("");
     const invalid = fieldErrors(data, step);
     setErrors(invalid);
     const first = Object.keys(invalid).find((key) => invalid[key]);
     if (first) {
-      if (step === 3 && invalid.custom_project_type) setStep(1);
+      if (step === 3 && invalid.requiredSkills) setStep(2);
+      else if (step === 3 && invalid.custom_project_type) setStep(1);
       refs.current[first]?.focus(); return;
     }
     if (step < 3) { setStep((s) => s + 1); return; }
@@ -327,7 +342,7 @@ function CreateProject({ open = true, onClose, onCreated }) {
                         },
                       },
                     }}
-                    error={Boolean(errors.requiredSkills)} helperText={errors.requiredSkills || "برای افزودن مهارت انگلیسی، Enter بزنید (مثلاً React یا Django)"}
+                    error={Boolean(skillError)} helperText={skillError || "برای افزودن مهارت انگلیسی، Enter بزنید (مثلاً React یا Django)"}
                     required sx={fieldStyle} />
                 </Box>
                 {skills.length > 0 && (

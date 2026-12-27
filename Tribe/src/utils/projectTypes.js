@@ -17,8 +17,9 @@ export function validateCustomProjectType(type, custom = "") {
   if (type !== "other") return "";
   const value = custom.trim();
   if (!value) return "نوع پروژه را مشخص کنید.";
-  if (value.length > 100 || !/^[A-Za-z0-9][A-Za-z0-9 .+#/&()_-]*$/.test(value)) {
-    return "نوع پروژه باید حداکثر ۱۰۰ نویسه و با حروف انگلیسی، اعداد یا نمادهای مجاز باشد.";
+  // Same character rules as the backend serializer, including Persian ZWNJ.
+  if ([...value].length > 100 || !/^[\p{L}\p{Nd}][\p{L}\p{Nd}\p{M} .+#/&()_\u200C-]*$/u.test(value)) {
+    return "نوع پروژه باید حداکثر ۱۰۰ نویسه باشد، با حرف یا عدد شروع شود و فقط از حروف، اعداد یا نمادهای مجاز تشکیل شود.";
   }
   return "";
 }

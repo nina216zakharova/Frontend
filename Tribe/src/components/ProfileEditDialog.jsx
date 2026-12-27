@@ -5,6 +5,9 @@ import {
 } from '@mui/material';
 import { isUrl } from '../utils/links';
 import { fa } from '../utils/fa';
+import {
+  PROFILE_LIMITS, profileBio, profileFieldErrors, profileSkillError, normalizeProfileSkills,
+} from '../utils/profileValidation';
 
 const NAVY = '#071739';
 const MAX_AVATAR_MB = 2;
@@ -15,8 +18,7 @@ const toForm = p => ({
   ...p,
   username: p.username || '',
   headline: p.headline || '',
-  summary: p.summary || '',
-  about: p.about || p.summary || '',
+  about: profileBio(p),
   avatarUrl: p.avatarUrl || '',
   avatarFile: null,
   skills: Array.isArray(p.skills) ? p.skills : [],
@@ -39,7 +41,21 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
   const [saveError, setSaveError] = useState('');
   const fileRef = useRef(null);
 
-  const set = (key, value) => setForm(f => ({ ...f, [key]: value }));
+  const set = (key, value) => {
+    setForm(f => ({ ...f, [key]: value }));
+    setErrors(previous => ({ ...previous, [key]: '' }));
+  };
+  const setSkills = (key, values, mentoring = false) => {
+    const normalized = normalizeProfileSkills(values);
+    const error = profileSkillError(normalized, { mentoring });
+    if (error) {
+      setErrors(previous => ({ ...previous, [key]: error }));
+      return;
+    }
+    set(key, normalized);
+  };
+  const count = (value, limit) => `${fa(value.length)} از ${fa(limit)} نویسه`;
+  const skillCount = (value, limit) => `${fa(value.length)} از ${fa(limit)} مورد · برای ثبت هر مورد Enter بزنید.`;
   const setIn = (group, key, value) => setForm(f => ({ ...f, [group]: { ...f[group], [key]: value } }));
 
   const onPickAvatar = e => {
@@ -53,8 +69,13 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
   };
 
   const validate = () => {
-    const next = {};
-    if (!form.name.trim()) next.name = 'نام را وارد کنید.';
+    const next = profileFieldErrors(form);
+    const skillsError = profileSkillError(form.skills, { required: true });
+    const mentoringError = profileSkillError(form.mentoringSkills, {
+      mentoring: true, required: form.availableToHelp.enabled,
+    });
+    if (skillsError) next.skills = skillsError;
+    if (mentoringError) next.mentoringSkills = mentoringError;
     if (!isUrl(form.links.github.trim())) next.github = 'آدرس معتبر نیست (با https:// شروع شود).';
     if (!isUrl(form.links.linkedin.trim())) next.linkedin = 'آدرس معتبر نیست (با https:// شروع شود).';
     const email = (form.links.email || '').trim();
@@ -68,14 +89,6 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
 
     setSaveError('');
 
-    if (
-      form.availableToHelp.enabled &&
-      form.mentoringSkills.length === 0
-    ) {
-      setSaveError('لطفاً حداقل یک مورد از زمینه‌هایی که می‌توانید کمک کنید وارد کنید.');
-      return;
-    }
-
     if (!validate()) return;
 
     setSaving(true);
@@ -84,7 +97,6 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
         ...form,
         name: form.name.trim(),
         headline: form.headline.trim(),
-        summary: form.summary.trim(),
         about: form.about.trim(),
         avatarFile: form.avatarFile || null,
         skillsDescription: form.skillsDescription.trim(),
@@ -130,42 +142,49 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
             </Stack>
 
             <TextField
-              label="نام و نام خانوادگی" required value={form.name} error={!!errors.name} helperText={errors.name}
-              onChange={e => set('name', e.target.value)} slotProps={{ htmlInput: { maxLength: 60 } }}
+              label="نام و نام خانوادگی" required value={form.name} error={!!errors.name}
+              helperText={errors.name || count(form.name, PROFILE_LIMITS.name)}
+              onChange={e => set('name', e.target.value)} slotProps={{ htmlInput: { maxLength: PROFILE_LIMITS.name } }}
             />
             <TextField
               label="نام کاربری"
               value={form.username}
               onChange={e => set('username', e.target.value)}
               placeholder="مثلاً: niusha_dev"
-              helperText="نام کاربری شما در Tribe (حداکثر ۲۰ کاراکتر)"
+              error={!!errors.username}
+              helperText={errors.username || `حداقل ۳، حداکثر ${fa(PROFILE_LIMITS.username)} نویسه · ${count(form.username, PROFILE_LIMITS.username)}`}
               slotProps={{
                 htmlInput: {
                   dir: 'ltr',
                   style: { textAlign: 'left' },
-                  maxLength: 20,
+                  maxLength: PROFILE_LIMITS.username,
                 },
               }}
             />
             <TextField
               label="عنوان کوتاه" value={form.headline} onChange={e => set('headline', e.target.value)}
-              helperText="مثلاً: توسعه‌دهنده‌ی فول‌استک · در حال ساخت وبی دسترس‌پذیرتر"
-              slotProps={{ htmlInput: { maxLength: 100 } }}
+              error={!!errors.headline}
+              helperText={errors.headline || count(form.headline, PROFILE_LIMITS.headline)}
+              slotProps={{ htmlInput: { maxLength: PROFILE_LIMITS.headline } }}
             />
             <TextField
-              label="جمله‌ی معرفی" multiline minRows={2} value={form.summary} onChange={e => set('summary', e.target.value)}
-              helperText={`${fa(form.summary.length)} از ۱۶۰ نویسه`} slotProps={{ htmlInput: { maxLength: 160 } }}
+              label="جمله‌ی معرفی" multiline minRows={2} value={form.about} onChange={e => set('about', e.target.value)}
+              error={!!errors.about}
+              helperText={errors.about || count(form.about, PROFILE_LIMITS.bio)}
+              slotProps={{ htmlInput: { maxLength: PROFILE_LIMITS.bio } }}
             />
 
             <Autocomplete
               multiple freeSolo autoSelect options={[]} value={form.skills}
-              onChange={(_, value) => set('skills', [...new Set(value.map(v => v.trim()).filter(Boolean))].slice(0, 15))}
+              onChange={(_, value) => setSkills('skills', value)}
               renderValue={(value, getItemProps) => value.map((option, index) => {
                 const { key, ...itemProps } = getItemProps({ index });
                 return <Chip key={key} label={option} size="small" {...itemProps} />;
               })}
               renderInput={params => (
-                <TextField {...params} label="مهارت‌ها و علایق" helperText="بعد از نوشتن هر مورد Enter بزنید (حداکثر ۱۵ مورد)" />
+                <TextField {...params} label="مهارت‌ها و علایق"
+                  error={!!errors.skills}
+                  helperText={errors.skills || skillCount(form.skills, PROFILE_LIMITS.skills)} />
               )}
             />
 
@@ -175,7 +194,9 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
               minRows={3}
               value={form.skillsDescription}
               onChange={e => set('skillsDescription', e.target.value)}
-              helperText="توضیحات تکمیلی درباره‌ی مهارت‌ها و علایق شما (در پابلیک پروفایل نمایش داده می‌شود)."
+              error={!!errors.skillsDescription}
+              helperText={errors.skillsDescription || count(form.skillsDescription, PROFILE_LIMITS.skillsDescription)}
+              slotProps={{ htmlInput: { maxLength: PROFILE_LIMITS.skillsDescription } }}
             />
 
             {/* Optional links */}
@@ -218,12 +239,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
                   options={[]}
                   value={form.mentoringSkills}
                   disabled={!form.availableToHelp.enabled}
-                  onChange={(_, value) =>
-                    set(
-                      'mentoringSkills',
-                      [...new Set(value.map(v => v.trim()).filter(Boolean))]
-                    )
-                  }
+                  onChange={(_, value) => setSkills('mentoringSkills', value, true)}
                   renderValue={(value, getItemProps) =>
                     value.map((option, index) => {
                       const { key, ...itemProps } = getItemProps({ index });
@@ -243,8 +259,8 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
                       fullWidth
                       size="small"
                       label="در چه زمینه‌هایی می‌توانم کمک کنم؟"
-                      placeholder="عبارت را وارد کنید و Enter بزنید"
-                      helperText="برای ثبت هر مورد Enter بزنید."
+                      error={!!errors.mentoringSkills}
+                      helperText={errors.mentoringSkills || skillCount(form.mentoringSkills, PROFILE_LIMITS.mentoringSkills)}
                     />
                   )}
                 />
@@ -256,7 +272,9 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
                   disabled={!form.availableToHelp.enabled}
                   value={form.helpTopics}
                   onChange={e => set('helpTopics', e.target.value)}
-                  helperText="هر مورد را در یک خط جدید بنویسید (در کارت تبادل مهارت نمایش داده می‌شود)."
+                  error={!!errors.helpTopics}
+                  helperText={errors.helpTopics || `هر مورد را در یک خط جدید بنویسید. · ${count(form.helpTopics, PROFILE_LIMITS.mentoringDescription)}`}
+                  slotProps={{ htmlInput: { maxLength: PROFILE_LIMITS.mentoringDescription } }}
                 />
               </Stack>
             </Box>

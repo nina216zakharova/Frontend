@@ -3,8 +3,12 @@ import { ApiError, request as apiRequest } from "./apiClient";
 import { emitChange, subscribe } from "./store";
 import { getToken, readStored, updateStoredUser } from "../utils/tokenStorage";
 
+import {
+  profileBio, profileUsername, profileFieldErrors, profileSkillError,
+  normalizeProfileSkills, profileMentoringDescription,
+} from "../utils/profileValidation";
+
 const API_PROFILE_KEY = "tribe_api_profile";
-const ENGLISH_SKILL_RE = /^[A-Za-z0-9][A-Za-z0-9 .+#/&()_-]*$/;
 
 function extractFirstError(data) {
   if (!data) return "";
@@ -221,61 +225,35 @@ export async function saveMyProfile(values, previousProfile) {
   const cleanName = (values.name || "").trim();
   const cleanHeadline = (values.headline || "").trim();
 
-  const cleanUsername = (values.username || "")
-    .trim()
-    .replace(/^@/, "");
+  const cleanUsername = profileUsername(values.username);
 
-  const cleanSkills = (
+  const cleanSkills = normalizeProfileSkills(
     Array.isArray(values.skills) ? values.skills : []
-  )
-    .map((s) => String(s).trim())
-    .filter(Boolean);
+  );
 
   const mentoringEnabled = Boolean(
     values.availableToHelp?.enabled
   );
 
-  const nextMentoring = (
+  const nextMentoring = normalizeProfileSkills(
     Array.isArray(values.mentoringSkills) ? values.mentoringSkills : []
-  )
-    .map((s) => String(s).trim())
-    .filter(Boolean);
+  );
 
-  if (cleanName.length < 2) {
-    throw new Error(
-      "نام و نام خانوادگی باید حداقل ۲ کاراکتر باشد."
-    );
-  }
-
-  if (cleanHeadline.length < 2) {
-    throw new Error(
-      "عنوان شغلی (عنوان کوتاه) باید حداقل ۲ کاراکتر باشد."
-    );
-  }
-
-  if (cleanSkills.length === 0) {
-    throw new Error("حداقل یک مهارت انگلیسی اضافه کنید.");
-  }
-  if (cleanSkills.length > 20) {
-    throw new Error("حداکثر می‌توانید ۲۰ مهارت اضافه کنید.");
-  }
-  if (mentoringEnabled && nextMentoring.length === 0) {
-    throw new Error(
-      "وقتی «آماده‌ی کمک به دیگران هستم» فعال است، حداقل یک مهارت انگلیسی وارد کنید."
-    );
-  }
+  const fieldError = Object.values(profileFieldErrors(values))[0];
+  const skillsError = profileSkillError(cleanSkills, { required: true });
+  const mentoringError = profileSkillError(nextMentoring, {
+    mentoring: true, required: mentoringEnabled,
+  });
+  const validationError = fieldError || skillsError || mentoringError;
+  if (validationError) throw new Error(validationError);
 
   const body = {
     name: cleanName,
     job_title: cleanHeadline,
-    bio: (values.about || values.summary || "")
-      .trim()
-      .slice(0, 300),
+    bio: profileBio(values).trim(),
 
     skills: cleanSkills,
-    skills_description: (values.skillsDescription || "")
-      .trim()
-      .slice(0, 1000),
+    skills_description: (values.skillsDescription || "").trim(),
 
     contact_links: {
       email: (values.links?.email || "").trim(),
@@ -295,13 +273,7 @@ export async function saveMyProfile(values, previousProfile) {
 
     open_to_mentoring: mentoringEnabled,
 
-    additional_information: (
-      Array.isArray(values.helpTopics)
-        ? values.helpTopics.join("\n")
-        : String(values.helpTopics || "")
-    )
-      .trim()
-      .slice(0, 1000),
+    additional_information: profileMentoringDescription(values.helpTopics).trim(),
   };
 
   if (cleanUsername) {

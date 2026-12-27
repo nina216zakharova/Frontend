@@ -117,7 +117,7 @@ export default function NewestProjects() {
 
         <Button
           component={Link}
-          to="/explore"
+          to="/explore?status=open"
           endIcon={<ArrowBackRoundedIcon />}
           sx={{
             color: "#1E4C9A",

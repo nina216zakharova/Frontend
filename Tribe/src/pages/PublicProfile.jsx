@@ -20,7 +20,7 @@ import LinkRoundedIcon from "@mui/icons-material/LinkRounded";
 import GitHubIcon from "@mui/icons-material/GitHub";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
-import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
+import ChatBubbleIcon from "../components/ChatBubbleIcon";
 
 import Link from "@mui/material/Link";
 import { fetchPublicProfile } from "../services/profileService";
@@ -284,7 +284,7 @@ export default function PublicProfile() {
                 <Box sx={{ mt: 2 }}>
                   <Button
                     variant="contained"
-                    startIcon={<ChatBubbleOutlineRoundedIcon />}
+                    startIcon={<ChatBubbleIcon />}
                     onClick={() => {
                       const params = new URLSearchParams({
                         user: profile.public_id || publicId,

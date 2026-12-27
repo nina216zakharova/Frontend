@@ -135,7 +135,7 @@ export default function LatestProjects() {
 
           <Button
             component={Link}
-            to="/explore"
+            to="/explore?ordering=-created_at"
             endIcon={<ArrowBackRoundedIcon />}
             sx={{
               color: "#1E4C9A",

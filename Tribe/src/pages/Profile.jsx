@@ -511,7 +511,11 @@ export default function Profile() {
                         direction="row"
                         spacing={1}
                         useFlexGap
-                        flexWrap="wrap"
+                        sx={{
+                          flexWrap: 'wrap',
+                          width: '100%',
+                          minWidth: 0,
+                        }}
                       >
                         {p.mentoringSkills.map((skill, index) => (
                           <Chip
@@ -523,6 +527,7 @@ export default function Profile() {
                               borderColor: BEIGE,
                               color: NAVY,
                               borderRadius: 2,
+                              maxWidth: '100%',
                             }}
                           />
                         ))}

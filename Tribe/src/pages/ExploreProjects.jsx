@@ -33,7 +33,12 @@ const TYPE_OPTIONS = [
   { value: PERSONAL_AND_OTHER, label: 'پروژه‌های شخصی و سایر' },
 ];
 
-// Filters live in the URL (?search=&skill=&status=&project_type=)
+const ORDERING_OPTIONS = [
+  { value: '-created_at', label: 'جدیدترین پروژه‌ها' },
+  { value: 'created_at', label: 'قدیمی‌ترین پروژه‌ها' },
+];
+
+// Filters live in the URL (?search=&skill=&status=&project_type=&ordering)
 // so the back button and shared links work.
 export default function ExploreProjects() {
   const [viewMode, setViewMode] = useState("grid");
@@ -41,7 +46,10 @@ export default function ExploreProjects() {
 
   const urlSearch = params.get('search') || '';
   const urlSkill = params.get('skill') || '';
-  const urlStatus = params.get('status') || '';
+  const rawStatus = params.get('status') || '';
+  const urlStatus = STATUS_OPTIONS.some(option => option.value === rawStatus) ? rawStatus : '';
+  const rawOrdering = params.get('ordering') || '';
+  const urlOrdering = ORDERING_OPTIONS.some(option => option.value === rawOrdering) ? rawOrdering : '';
   const rawType = params.get('project_type') || '';
   const urlType = TYPE_OPTIONS.some(option => option.value === rawType) ? rawType : '';
 
@@ -70,6 +78,7 @@ export default function ExploreProjects() {
       skill: urlSkill,
       status: urlStatus,
       project_type: urlType,
+      ordering: urlOrdering,
       ...patch,
     };
 
@@ -93,6 +102,7 @@ export default function ExploreProjects() {
         skill: trimmedSkill,
         status: urlStatus,
         project_type: urlType,
+        ordering: urlOrdering,
       };
       setParams(
         Object.fromEntries(
@@ -102,13 +112,14 @@ export default function ExploreProjects() {
       );
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [input, skillInput, urlSearch, urlSkill, urlStatus, urlType, setParams]);
+  }, [input, skillInput, urlSearch, urlSkill, urlStatus, urlType, urlOrdering, setParams]);
 
   // Reload projects whenever a filter changes
   const search = urlSearch;
   const skill = urlSkill;
   const status = urlStatus;
   const project_type = urlType;
+  const ordering = urlOrdering || '-created_at';
 
   useEffect(() => {
     let active = true;
@@ -117,7 +128,7 @@ export default function ExploreProjects() {
     setLoading(true);
     setError('');
 
-    getExploreProjects({ search, skill, status, project_type })
+    getExploreProjects({ search, skill, status, project_type, ordering })
       .then(data => {
         if (active) {
           setProjects(data);
@@ -137,7 +148,7 @@ export default function ExploreProjects() {
     return () => {
       active = false;
     };
-  }, [search, skill, status, project_type]);
+  }, [search, skill, status, project_type, ordering]);
 
   const onSearch = event => {
     event.preventDefault();
@@ -218,8 +229,10 @@ export default function ExploreProjects() {
         <Stack
           direction={{ xs: 'column', md: 'row' }}
           spacing={2}
+          useFlexGap
           sx={{
             alignItems: { md: 'center' },
+            flexWrap: { md: 'wrap' },
             mt: 2,
           }}
         >
@@ -232,14 +245,14 @@ export default function ExploreProjects() {
             slotProps={{
               inputLabel: { shrink: true },
             }}
-            sx={{ flex: 1, minWidth: 0 }}
+            sx={{ flex: { md: '1 1 155px' }, minWidth: 0 }}
           />
 
           <TextField
             select
             size="small"
             label="دسته‌بندی پروژه"
-            sx={{ flex: 1, minWidth: 0 }}
+            sx={{ flex: { md: '1 1 155px' }, minWidth: 0 }}
             value={urlType}
             onChange={event => setFilter({ project_type: event.target.value })}
           >
@@ -252,7 +265,7 @@ export default function ExploreProjects() {
             select
             size="small"
             label="وضعیت جذب عضو"
-            sx={{ flex: 1, minWidth: 0 }}
+            sx={{ flex: { md: '1 1 155px' }, minWidth: 0 }}
             value={urlStatus}
             onChange={event =>
               setFilter({ status: event.target.value })
@@ -263,6 +276,21 @@ export default function ExploreProjects() {
                 key={option.value}
                 value={option.value}
               >
+                {option.label}
+              </MenuItem>
+            ))}
+          </TextField>
+
+          <TextField
+            select
+            size="small"
+            label="مرتب‌سازی"
+            sx={{ flex: { md: '1 1 155px' }, minWidth: 0 }}
+            value={ordering}
+            onChange={event => setFilter({ ordering: event.target.value })}
+          >
+            {ORDERING_OPTIONS.map(option => (
+              <MenuItem key={option.value} value={option.value}>
                 {option.label}
               </MenuItem>
             ))}

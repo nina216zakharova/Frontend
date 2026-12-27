@@ -134,6 +134,7 @@ function buildParams({
   skill = '',
   status = '',
   project_type = '',
+  ordering = '-created_at',
 } = {}) {
   const params = new URLSearchParams();
 
@@ -149,6 +150,9 @@ function buildParams({
   if (project_type) {
     params.set('project_type', project_type);
   }
+
+  // DRF OrderingFilter supports created_at in both directions.
+  params.set('ordering', ordering === 'created_at' ? 'created_at' : '-created_at');
 
   // Backend accepts only open and closed.
   // Never send "all" to the backend.
@@ -176,27 +180,43 @@ async function fetchProjectsByStatus(filters, status) {
   return asList(data).map(toProject);
 }
 
+// Sort the combined API results too; each status is fetched separately.
+// Projects with no valid creation date stay at the end in either direction.
+function sortByCreatedAt(projects, ordering) {
+  const ascending = ordering === 'created_at';
+  const dateValue = project => {
+    if (!project.createdAt) return null;
+    const value = new Date(project.createdAt).getTime();
+    return Number.isNaN(value) ? null : value;
+  };
+
+  return [...projects].sort((a, b) => {
+    const first = dateValue(a);
+    const second = dateValue(b);
+    if (first === null) return second === null ? 0 : 1;
+    if (second === null) return -1;
+    return ascending ? first - second : second - first;
+  });
+}
+
 // GET Explore projects with filters.
 export async function getExploreProjects(filters = {}) {
-  const { status = '' } = filters;
+  const { status = '', ordering = '-created_at' } = filters;
+  const normalizedOrdering = ordering === 'created_at' ? 'created_at' : '-created_at';
+  const requestFilters = { ...filters, ordering: normalizedOrdering };
 
   try {
-    if (status === 'open') {
-      return await fetchProjectsByStatus(filters, 'open');
-    }
-
-    if (status === 'closed') {
-      return await fetchProjectsByStatus(filters, 'closed');
+    if (status === 'open' || status === 'closed') {
+      const projects = await fetchProjectsByStatus(requestFilters, status);
+      return sortByCreatedAt(projects, normalizedOrdering);
     }
 
     const [openProjects, closedProjects] = await Promise.all([
-      fetchProjectsByStatus(filters, 'open'),
-      fetchProjectsByStatus(filters, 'closed'),
+      fetchProjectsByStatus(requestFilters, 'open'),
+      fetchProjectsByStatus(requestFilters, 'closed'),
     ]);
 
-    return [...openProjects, ...closedProjects].sort(
-      (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
-    );
+    return sortByCreatedAt([...openProjects, ...closedProjects], normalizedOrdering);
   } catch (error) {
     throw toError(error, 'دریافت پروژه‌ها با خطا مواجه شد.');
   }

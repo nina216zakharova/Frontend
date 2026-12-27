@@ -7,7 +7,7 @@ import {
   Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
   Snackbar, Stack, Typography,
 } from "@mui/material";
-import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
+import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
 
 import { LOGIN_PATH } from "../services/currentUser";
 import { useAuth } from "../hooks/useAuth.js";
@@ -101,7 +101,7 @@ function JoinArea({ details, relation, signedIn, onJoin, onLeave, detailsTrail }
             fontWeight: 600,
             "&:hover": { borderColor: NAVY, bgcolor: "rgba(7, 23, 57, 0.04)" },
           }}
-          startIcon={<ForumOutlinedIcon />}
+          startIcon={<ChatBubbleOutlineRoundedIcon />}
         >
           گفت‌وگو و مذاکره با {chatOwnerName}
         </Button>

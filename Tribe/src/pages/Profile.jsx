@@ -38,21 +38,6 @@ import { fa } from '../utils/fa';
 const NAVY = '#071739';
 const BEIGE = '#E3C39D';
 
-const navyTagSx = {
-  height: 32,
-  borderRadius: '10px',
-  bgcolor: NAVY,
-  color: '#FFFFFF',
-  fontWeight: 600,
-  fontSize: 12,
-  maxWidth: '100%',
-  '& .MuiChip-label': {
-    px: 1.3,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  },
-};
-
 const initials = (name = '') =>
   name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2);
 
@@ -472,7 +457,20 @@ export default function Profile() {
                     sx={{ flexWrap: 'wrap' }}
                   >
                     {p.skills.map(skill => (
-                      <Chip key={skill} label={skill} sx={navyTagSx} />
+                      <Box
+                        key={skill}
+                        component="span"
+                        sx={{
+                          px: 1.75,
+                          py: 0.75,
+                          borderRadius: 1.5,
+                          fontSize: 13,
+                          bgcolor: '#F0F3F8',
+                          color: '#4B6382',
+                        }}
+                      >
+                        {skill}
+                      </Box>
                     ))}
                   </Stack>
                 ) : (
@@ -520,7 +518,18 @@ export default function Profile() {
                         }}
                       >
                         {p.mentoringSkills.map((skill, index) => (
-                          <Chip key={index} label={skill} sx={navyTagSx} />
+                          <Chip
+                            key={index}
+                            label={skill}
+                            size="small"
+                            variant="outlined"
+                            sx={{
+                              borderColor: BEIGE,
+                              color: NAVY,
+                              borderRadius: 2,
+                              maxWidth: '100%',
+                            }}
+                          />
                         ))}
                       </Stack>
                     )}

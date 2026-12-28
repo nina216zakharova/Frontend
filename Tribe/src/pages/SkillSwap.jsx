@@ -38,6 +38,7 @@ import { LOGIN_PATH } from "../services/currentUser";
 import {
   createSkillSwapEntry,
   deleteSkillSwapEntry,
+  ensureLearningRequestProfileComplete,
   getMySkillSwapEntries,
   getSkillSwapPeople,
   updateSkillSwapEntry,
@@ -229,6 +230,9 @@ export default function SkillSwap() {
   const [editingEntry, setEditingEntry] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState("");
+  const [formNeedsProfile, setFormNeedsProfile] = useState(false);
+  const [checkingProfile, setCheckingProfile] = useState(false);
+  const [profileGateError, setProfileGateError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -348,11 +352,24 @@ export default function SkillSwap() {
     });
   };
 
-  const openCreate = () => {
-    setEditingEntry(null);
-    setForm(EMPTY_FORM);
-    setFormError("");
-    setDialogOpen(true);
+  const openCreate = async () => {
+    if (!isAuthenticated || checkingProfile) return;
+    setCheckingProfile(true);
+    setProfileGateError(null);
+
+    try {
+      // Always check the current status on the server, not cached profile data.
+      await ensureLearningRequestProfileComplete();
+      setEditingEntry(null);
+      setForm(EMPTY_FORM);
+      setFormError("");
+      setFormNeedsProfile(false);
+      setDialogOpen(true);
+    } catch (error) {
+      setProfileGateError(error);
+    } finally {
+      setCheckingProfile(false);
+    }
   };
 
   const openEdit = (entry) => {
@@ -364,17 +381,20 @@ export default function SkillSwap() {
       is_active: Boolean(entry.is_active),
     });
     setFormError("");
+    setFormNeedsProfile(false);
     setDialogOpen(true);
   };
 
   const handleSaveEntry = async (e) => {
     e.preventDefault();
+    if (saving || formNeedsProfile) return;
     if (!form.skill_name.trim() || !form.title.trim()) {
       setFormError("نام مهارت و عنوان درخواست الزامی است.");
       return;
     }
     setSaving(true);
     setFormError("");
+    setFormNeedsProfile(false);
     try {
       if (editingEntry) {
         await updateSkillSwapEntry(editingEntry.public_id, form);
@@ -387,6 +407,7 @@ export default function SkillSwap() {
       reloadEntries();
     } catch (err) {
       setFormError(err?.message || "ذخیره درخواست انجام نشد.");
+      setFormNeedsProfile(Boolean(err?.profileIncomplete));
     } finally {
       setSaving(false);
     }
@@ -456,8 +477,8 @@ export default function SkillSwap() {
           </Typography>
         </Box>
         {isAuthenticated ? (
-          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate}>
-            ثبت درخواست یادگیری
+          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate} disabled={checkingProfile}>
+            {checkingProfile ? "در حال بررسی پروفایل..." : "ثبت درخواست یادگیری"}
           </Button>
         ) : (
           <Button variant="contained" component={RouterLink} to={`${LOGIN_PATH}?next=${encodeURIComponent("/skill-swap?tab=mine")}`}>
@@ -583,8 +604,8 @@ export default function SkillSwap() {
             <Typography color="text.secondary" sx={{ mb: 2 }}>
               هنوز هیچ درخواست یادگیری ثبت نکرده‌اید.
             </Typography>
-            <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate}>
-              ثبت اولین درخواست
+            <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate} disabled={checkingProfile}>
+              {checkingProfile ? "در حال بررسی پروفایل..." : "ثبت اولین درخواست"}
             </Button>
           </Card>
         ) : (
@@ -717,6 +738,31 @@ export default function SkillSwap() {
         </DialogActions>
       </Dialog>
 
+      {/* Explain why the new learning request form cannot be opened. */}
+      <Dialog open={Boolean(profileGateError)} onClose={() => setProfileGateError(null)} fullWidth maxWidth="xs">
+        <DialogTitle sx={{ fontWeight: 700 }}>
+          {profileGateError?.profileIncomplete ? "تکمیل پروفایل" : "بررسی وضعیت پروفایل"}
+        </DialogTitle>
+        <DialogContent>
+          <Alert severity={profileGateError?.profileIncomplete ? "warning" : "error"}>
+            {profileGateError?.message}
+          </Alert>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setProfileGateError(null)}>بستن</Button>
+          {profileGateError?.profileIncomplete && (
+            <Button variant="contained" component={RouterLink} to="/profile">
+              تکمیل پروفایل
+            </Button>
+          )}
+          {profileGateError?.authRequired && (
+            <Button variant="contained" component={RouterLink} to={`${LOGIN_PATH}?next=${encodeURIComponent("/skill-swap?tab=mine")}`}>
+              ورود
+            </Button>
+          )}
+        </DialogActions>
+      </Dialog>
+
       {/* Create / Edit entry dialog */}
       <Dialog open={dialogOpen} onClose={() => !saving && setDialogOpen(false)} fullWidth maxWidth="sm">
         <Box component="form" onSubmit={handleSaveEntry}>
@@ -725,7 +771,18 @@ export default function SkillSwap() {
           </DialogTitle>
           <DialogContent dividers>
             <Stack spacing={2}>
-              {formError && <Alert severity="error">{formError}</Alert>}
+              {formError && (
+                <Alert
+                  severity="error"
+                  action={formNeedsProfile ? (
+                    <Button component={RouterLink} to="/profile" color="inherit" size="small">
+                      تکمیل پروفایل
+                    </Button>
+                  ) : null}
+                >
+                  {formError}
+                </Alert>
+              )}
               <TextField
                 label="نام مهارت"
                 placeholder="مثلاً Django یا Figma"
@@ -754,7 +811,7 @@ export default function SkillSwap() {
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setDialogOpen(false)} disabled={saving}>انصراف</Button>
-            <Button type="submit" variant="contained" disabled={saving}>
+            <Button type="submit" variant="contained" disabled={saving || formNeedsProfile}>
               {saving ? "در حال ذخیره..." : "ذخیره"}
             </Button>
           </DialogActions>

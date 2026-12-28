@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent,
-  DialogTitle, Divider, IconButton, Stack, TextField, Typography,
+  DialogTitle, Divider, FormHelperText, IconButton, InputBase, Stack, TextField, Typography,
 } from "@mui/material";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
@@ -42,6 +42,7 @@ const fieldLabelSx = {
   fontSize: 12.5,
   color: NAVY,
   mb: 1,
+  display: "block",
 };
 
 /**
@@ -124,7 +125,6 @@ function CreateProject({ open = true, onClose, onCreated }) {
     const categoryError = validateCustomProjectType(data.project_type, data.custom_project_type);
     const categoryErrors = categoryError ? { custom_project_type: categoryError } : {};
     if (currentStep === 3) return { ...validateProject(data), ...categoryErrors };
-    // Preserve existing validation rules even though the design has four visual steps.
     const source = validateProjectStep(data, currentStep === 2 ? 1 : 0);
     const names = currentStep === 0 ? ["title", "goal"]
       : currentStep === 1 ? ["description"] : ["requiredSkills", "capacity"];
@@ -136,7 +136,6 @@ function CreateProject({ open = true, onClose, onCreated }) {
     event.preventDefault();
     if (submitting || suppressSkillEnterRef.current) return;
     const finalSkills = [...skills];
-    // Preserve unfinished skill input when returning to an earlier wizard step.
     if (step >= 2) {
       const pendingError = validatePendingProjectSkill(skillInput, skills);
       if (pendingError) {
@@ -224,7 +223,7 @@ function CreateProject({ open = true, onClose, onCreated }) {
           },
         }}
       >
-        {/* Simple, shared Tribe visual language; header stays visible on scroll. */}
+        {/* Header */}
         <Box sx={{ px: { xs: 2.5, sm: 4 }, pt: { xs: 2.5, sm: 3 }, pb: 2.5, flexShrink: 0,
           bgcolor: "#FFFFFF", borderBottom: `1px solid ${BORDER}` }}>
           <Box sx={{ display: "flex", gap: 1.8, alignItems: "center" }}>
@@ -321,39 +320,30 @@ function CreateProject({ open = true, onClose, onCreated }) {
                   <Typography component="label" htmlFor="project-skills" sx={fieldLabelSx}>
                     مهارت‌های موردنیاز <Box component="span" sx={{ color: "#A68868" }}>*</Box>
                   </Typography>
-                  <TextField id="project-skills" placeholder="نام مهارت را وارد کنید"
-                    value={skillInput} onChange={(e) => { setSkillInput(e.target.value);
-                      setErrors((old) => ({ ...old, requiredSkills: "" })); }}
-                    onBlur={() => addSkill()} inputRef={(node) => { refs.current.requiredSkills = node; }}
-                    slotProps={{
-                      htmlInput: {
-                        onKeyDown: (e) => {
-                          if (e.key === "Enter" || e.key === "," || e.key === "،") {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            suppressSkillEnterRef.current = true;
-                            window.setTimeout(() => {
-                              suppressSkillEnterRef.current = false;
-                            }, 100);
-                            addSkill();
-                          } else if (e.key === "Backspace" && !skillInput && skills.length) {
-                            removeSkill(skills.at(-1));
-                          }
-                        },
-                      },
-                    }}
-                    error={Boolean(skillError)} helperText={skillError || "برای افزودن مهارت انگلیسی، Enter بزنید (مثلاً React یا Django)"}
-                    required sx={fieldStyle} />
-                </Box>
-                {skills.length > 0 && (
+
                   <Box
+                    onClick={() => refs.current.requiredSkills?.focus()}
                     sx={{
+                      width: "100%",
+                      minHeight: 49,
+                      px: 1.5,
+                      py: 1,
+                      bgcolor: "#FFFFFF",
+                      border: `1px solid ${skillError ? "#B42318" : BORDER}`,
+                      borderRadius: "10px",
                       display: "flex",
                       flexWrap: "wrap",
                       alignItems: "center",
-                      columnGap: "12px",
-                      rowGap: "10px",
-                      mt: 1,
+                      gap: 1,
+                      cursor: "text",
+                      transition: "border-color 0.2s",
+                      "&:hover": {
+                        borderColor: skillError ? "#B42318" : "#A4B5C4",
+                      },
+                      "&:focus-within": {
+                        borderColor: skillError ? "#B42318" : NAVY,
+                        borderWidth: "1.5px",
+                      },
                     }}
                   >
                     {skills.map((skill) => (
@@ -363,23 +353,72 @@ function CreateProject({ open = true, onClose, onCreated }) {
                         onDelete={() => removeSkill(skill)}
                         sx={{
                           height: 32,
+                          maxWidth: "100%",
                           borderRadius: "10px",
                           bgcolor: NAVY,
                           color: "#FFFFFF",
                           fontWeight: 600,
                           fontSize: 12,
-                          "& .MuiChip-label": { px: 1.3 },
+                          "& .MuiChip-label": {
+                            px: 1.3,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                          },
                           "& .MuiChip-deleteIcon": {
                             ml: 0.5,
                             mr: 0.75,
-                            color: "rgba(255,255,255,0.85)",
-                            "&:hover": { color: "#FFFFFF" },
+                            fontSize: 17,
+                            color: "#FFFFFF !important",
+                            opacity: 1,
+                            "&:hover": { color: "#E3C39D !important" },
                           },
                         }}
                       />
                     ))}
+
+                    <InputBase
+                      id="project-skills"
+                      placeholder={skills.length === 0 ? "نام مهارت را وارد کنید" : ""}
+                      value={skillInput}
+                      onChange={(e) => {
+                        setSkillInput(e.target.value);
+                        setErrors((old) => ({ ...old, requiredSkills: "" }));
+                      }}
+                      onBlur={() => addSkill()}
+                      inputRef={(node) => { refs.current.requiredSkills = node; }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === "," || e.key === "،") {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          suppressSkillEnterRef.current = true;
+                          window.setTimeout(() => {
+                            suppressSkillEnterRef.current = false;
+                          }, 100);
+                          addSkill();
+                        } else if (e.key === "Backspace" && !skillInput && skills.length) {
+                          removeSkill(skills.at(-1));
+                        }
+                      }}
+                      sx={{
+                        flex: "1 1 120px",
+                        minWidth: 100,
+                        fontSize: 14,
+                        color: NAVY,
+                        "& input": {
+                          p: 0.5,
+                        },
+                      }}
+                    />
                   </Box>
-                )}
+
+                  <FormHelperText
+                    error={Boolean(skillError)}
+                    sx={{ mx: 0, mt: 0.7, fontSize: 11, color: skillError ? "#B42318" : BLUE }}
+                  >
+                    {skillError || "برای افزودن مهارت انگلیسی، Enter بزنید (مثلاً React یا Django)"}
+                  </FormHelperText>
+                </Box>
+
                 <Box>
                   <Typography component="label" htmlFor="project-capacity" sx={fieldLabelSx}>
                     ظرفیت تیم <Box component="span" sx={{ color: "#A68868" }}>*</Box>

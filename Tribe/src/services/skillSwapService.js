@@ -62,6 +62,32 @@ export async function getMySkillSwapEntries() {
   }
 }
 
+function profileIncompleteError() {
+  const error = new Error("برای ثبت درخواست یادگیری، ابتدا پروفایل خود را تکمیل کنید.");
+  error.profileIncomplete = true;
+  return error;
+}
+
+export async function ensureLearningRequestProfileComplete() {
+  let completion;
+  try {
+    completion = await request("/api/users/profile/completion/");
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      throw toFriendlyError(error, "برای ثبت درخواست یادگیری ابتدا وارد حساب شوید.");
+    }
+    throw new Error("بررسی وضعیت پروفایل انجام نشد. لطفاً دوباره تلاش کنید.");
+  }
+
+  if (completion?.is_complete === false) {
+    throw profileIncompleteError();
+  }
+  // Do not open the form when the server response is missing or invalid.
+  if (completion?.is_complete !== true) {
+    throw new Error("وضعیت تکمیل پروفایل مشخص نیست. لطفاً دوباره تلاش کنید.");
+  }
+}
+
 export async function createSkillSwapEntry({ skill_name, title, description = "", is_active = true }) {
   const payload = {
     skill_name: skill_name.trim(),
@@ -78,6 +104,9 @@ export async function createSkillSwapEntry({ skill_name, title, description = ""
     emitChange();
     return created;
   } catch (error) {
+    if (error instanceof ApiError && error.status === 403) {
+      throw profileIncompleteError();
+    }
     throw toFriendlyError(error, "ثبت درخواست مهارت انجام نشد.");
   }
 }

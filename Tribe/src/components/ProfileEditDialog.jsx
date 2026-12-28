@@ -12,6 +12,29 @@ import {
 const NAVY = '#071739';
 const MAX_AVATAR_MB = 2;
 
+const navyChipSx = {
+  height: 32,
+  maxWidth: '100%',
+  borderRadius: '10px',
+  bgcolor: NAVY,
+  color: '#FFFFFF',
+  fontWeight: 600,
+  fontSize: 12,
+  '& .MuiChip-label': {
+    px: 1.3,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  '& .MuiChip-deleteIcon': {
+    ml: 0.5,
+    mr: 0.75,
+    fontSize: 17,
+    color: '#FFFFFF !important',
+    opacity: 1,
+    '&:hover': { color: '#E3C39D !important' },
+  },
+};
+
 const initials = (name = '') => name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2);
 
 const toForm = p => ({
@@ -179,7 +202,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
               onChange={(_, value) => setSkills('skills', value)}
               renderValue={(value, getItemProps) => value.map((option, index) => {
                 const { key, ...itemProps } = getItemProps({ index });
-                return <Chip key={key} label={option} size="small" {...itemProps} />;
+                return <Chip key={key} label={option} {...itemProps} sx={navyChipSx} />;
               })}
               renderInput={params => (
                 <TextField {...params} label="مهارت‌ها و علایق"
@@ -247,8 +270,8 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
                         <Chip
                           key={key}
                           label={option}
-                          size="small"
                           {...itemProps}
+                          sx={navyChipSx}
                         />
                       );
                     })

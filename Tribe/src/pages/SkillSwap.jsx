@@ -212,8 +212,7 @@ export default function SkillSwap() {
   const [params, setParams] = useSearchParams();
 
   const activeTab = params.get("tab") === "mine" ? "mine" : "explore";
-  const [search, setSearch] = useState(params.get("search") || "");
-  const [skillFilter, setSkillFilter] = useState(params.get("skill") || "");
+  const [search, setSearch] = useState(params.get("search") || params.get("skill") || "");
   const [typeFilter, setTypeFilter] = useState(params.get("type") || "all");
 
   const [people, setPeople] = useState([]);
@@ -248,8 +247,7 @@ export default function SkillSwap() {
           setAuthNeeded(false);
         }
         return getSkillSwapPeople({
-          search: params.get("search") || "",
-          skill: params.get("skill") || "",
+          search: params.get("search") || params.get("skill") || "",
           type: params.get("type") || "all",
         });
       })
@@ -303,7 +301,6 @@ export default function SkillSwap() {
   const hasActiveFilters = Boolean(
     search.trim() ||
       params.get("search") ||
-      skillFilter.trim() ||
       params.get("skill") ||
       typeFilter !== "all"
   );
@@ -312,13 +309,12 @@ export default function SkillSwap() {
     (patch) => {
       const next = {
         tab: activeTab === "mine" ? "mine" : "",
-        search: params.get("search") || "",
-        skill: params.get("skill") || "",
+        search: params.get("search") || params.get("skill") || "",
         type: params.get("type") || "",
         ...patch,
       };
       const cleaned = Object.fromEntries(
-        Object.entries(next).filter(([, v]) => v && v !== "all")
+        Object.entries(next).filter(([key, value]) => value && !(key === "type" && value === "all"))
       );
       setParams(cleaned, { replace: true });
     },
@@ -329,29 +325,25 @@ export default function SkillSwap() {
   useEffect(() => {
     if (activeTab !== "explore") return undefined;
     const currentSearch = params.get("search") || "";
-    const currentSkill = params.get("skill") || "";
     const trimmedSearch = search.trim();
-    const trimmedSkill = skillFilter.trim();
-    if (trimmedSearch === currentSearch && trimmedSkill === currentSkill) return undefined;
+    if (trimmedSearch === currentSearch && !params.has("skill")) return undefined;
 
     const timer = window.setTimeout(() => {
-      updateUrlParams({ search: trimmedSearch, skill: trimmedSkill });
+      updateUrlParams({ search: trimmedSearch });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [search, skillFilter, activeTab, params, updateUrlParams]);
+  }, [search, activeTab, params, updateUrlParams]);
 
   const handleClearFilters = () => {
     setSearch("");
-    setSkillFilter("");
     setTypeFilter("all");
-    updateUrlParams({ search: "", skill: "", type: "" });
+    updateUrlParams({ search: "", type: "" });
   };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     updateUrlParams({
       search: search.trim(),
-      skill: skillFilter.trim(),
       type: typeFilter,
     });
   };
@@ -494,23 +486,15 @@ export default function SkillSwap() {
               <TextField
                 fullWidth
                 size="small"
-                placeholder="جست‌وجوی نام یا مهارت..."
+                label="نام یا مهارت"
+                placeholder="مثلاً نام فرد، React یا Python"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 slotProps={{
+                  inputLabel: { shrink: true },
                   input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> },
                 }}
-              />
-              <TextField
-                size="small"
-                label="مهارت"
-                placeholder="مثلاً React یا Python"
-                value={skillFilter}
-                onChange={(e) => setSkillFilter(e.target.value)}
-                slotProps={{
-                  inputLabel: { shrink: true },
-                }}
-                sx={{ minWidth: { md: 220 } }}
+                sx={{ flex: { md: 2 }, minWidth: 0 }}
               />
               <TextField
                 select
@@ -524,11 +508,11 @@ export default function SkillSwap() {
                 slotProps={{
                   inputLabel: { shrink: true },
                 }}
-                sx={{ minWidth: { md: 170 } }}
+                sx={{ flex: { md: 1 }, minWidth: { md: 170 } }}
               >
                 {TYPE_OPTIONS.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
               </TextField>
-              <Button type="submit" variant="contained" sx={{ bgcolor: BEIGE, color: NAVY, "&:hover": { bgcolor: "#D6B088" }, minWidth: 100 }}>
+              <Button type="submit" variant="contained" sx={{ bgcolor: BEIGE, color: NAVY, "&:hover": { bgcolor: "#D6B088" }, minWidth: 100, flexShrink: 0 }}>
                 جست‌وجو
               </Button>
               {hasActiveFilters && (

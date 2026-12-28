@@ -152,7 +152,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
               onChange={e => set('username', e.target.value)}
               placeholder="مثلاً: niusha_dev"
               error={!!errors.username}
-              helperText={errors.username || `حداقل ۳، حداکثر ${fa(PROFILE_LIMITS.username)} نویسه · ${count(form.username, PROFILE_LIMITS.username)}`}
+              helperText={errors.username || count(form.username, PROFILE_LIMITS.username)}
               slotProps={{
                 htmlInput: {
                   dir: 'ltr',
@@ -227,7 +227,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
 
             {/* Mentoring & Skill Swap */}
             <Box>
-              <Typography color={NAVY} sx={{ fontWeight: 700, mb: 1 }}>منتورینگ و تبادل مهارت</Typography>
+              <Typography color={NAVY} sx={{ fontWeight: 700, mb: 1 }}>راهنمایی و تبادل مهارت</Typography>
               <FormControlLabel
                 control={<Switch checked={form.availableToHelp.enabled} onChange={e => setIn('availableToHelp', 'enabled', e.target.checked)} />}
                 label="آماده‌ی کمک به دیگران هستم"
@@ -266,7 +266,7 @@ export default function ProfileEditDialog({ open, profile, onClose, onSave }) {
                 />
 
                 <TextField
-                  label="توضیحات تکمیلی منتورینگ (اختیاری)"
+                  label="توضیحات تکمیلی راهنمایی (اختیاری)"
                   multiline
                   minRows={3}
                   disabled={!form.availableToHelp.enabled}

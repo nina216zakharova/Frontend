@@ -1,11 +1,11 @@
 import { fa } from './fa.js';
 
-// Keep these limits aligned with Backend/users/models.py and serializers.py.
+// Keep these input limits aligned with Backend/users/serializers.py.
 export const PROFILE_LIMITS = Object.freeze({
   usernameMin: 3,
   username: 20,
   name: 100,
-  headline: 100,
+  headline: 40,
   bio: 300,
   skills: 20,
   skillName: 100,

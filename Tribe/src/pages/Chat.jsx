@@ -29,7 +29,6 @@ import {
 } from "@mui/material";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import SearchIcon from "@mui/icons-material/Search";
-import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import DoneIcon from "@mui/icons-material/Done";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
@@ -48,6 +47,8 @@ import NotificationsOffOutlinedIcon from "@mui/icons-material/NotificationsOffOu
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
 import PersonRemoveOutlinedIcon from "@mui/icons-material/PersonRemoveOutlined";
+
+import ChatBubbleIcon from "../components/ChatBubbleIcon";
 
 import {
   useChatList,
@@ -147,12 +148,7 @@ export default function Chat() {
   const targetProjectId = searchParams.get("project");
   const targetProjectTitle = searchParams.get("projectTitle");
 
-  const activeConvId =
-    selectedConvId ??
-    (!targetUserId && !isMobile && conversations.length > 0
-      ? conversations[0].id
-      : null);
-
+  const activeConvId = selectedConvId;
 
   useEffect(() => {
     fetchConversations().catch((err) => {
@@ -191,7 +187,7 @@ export default function Chat() {
       clearTimeout(timer);
     };
   }, [searchQuery, user?.username]);
-  
+
   useEffect(() => {
     if (!targetUserId) return;
     let cancelled = false;
@@ -232,7 +228,6 @@ export default function Chat() {
     return () => {
       cancelled = true;
     };
-    // ۳. targetUsername را به انتهای آرایه dependency هم اضافه کنید:
   }, [targetUserId, targetProjectId, targetUserName, targetUsername, targetProjectTitle]);
 
   const activeConversation =
@@ -684,7 +679,9 @@ export default function Chat() {
             <Box sx={{ flex: 1, overflowY: "auto" }}>
               {filteredConversations.length === 0 ? (
                 <Box sx={{ textAlign: "center", py: 6, px: 2 }}>
-                  <ForumOutlinedIcon sx={{ fontSize: 40, color: MUTED, mb: 1, opacity: 0.6 }} />
+                  <Box sx={{ color: MUTED, opacity: 0.6, mb: 1, display: "flex", justifyContent: "center" }}>
+                    <ChatBubbleIcon size={40} />
+                  </Box>
                   <Typography variant="body2" color="text.secondary">
                     گفت‌وگویی یافت نشد
                   </Typography>
@@ -1049,7 +1046,9 @@ export default function Chat() {
                     </Box>
                   ) : messages.length === 0 ? (
                     <Box sx={{ textAlign: "center", py: 8, px: 2 }}>
-                      <ForumOutlinedIcon sx={{ fontSize: 48, color: MUTED, opacity: 0.4, mb: 1 }} />
+                      <Box sx={{ color: MUTED, opacity: 0.4, mb: 1, display: "flex", justifyContent: "center" }}>
+                        <ChatBubbleIcon size={48} />
+                      </Box>
                       <Typography sx={{ fontWeight: 600, color: NAVY, mb: 0.5 }}>
                         {isGroup ? "آغاز گفت‌وگو در گروه" : "آغاز گفت‌وگو و مذاکره"}
                       </Typography>
@@ -1321,7 +1320,9 @@ export default function Chat() {
               </>
             ) : (
               <Box sx={{ m: "auto", textAlign: "center", p: 4 }}>
-                <ForumOutlinedIcon sx={{ fontSize: 56, color: MUTED, opacity: 0.4, mb: 1.5 }} />
+                <Box sx={{ color: MUTED, opacity: 0.4, mb: 1.5, display: "flex", justifyContent: "center" }}>
+                  <ChatBubbleIcon size={56} />
+                </Box>
                 <Typography sx={{ fontWeight: 700, color: NAVY, mb: 0.5 }}>
                   یک گفت‌وگو یا گروه انتخاب کنید
                 </Typography>

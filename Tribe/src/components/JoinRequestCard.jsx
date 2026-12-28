@@ -11,9 +11,11 @@ export default function JoinRequestCard({ request, busy, canAccept, isActiveMemb
 
   return (
     <Box component="article" sx={{ bgcolor: '#fff', border: '1px solid #E3E8EF', borderRadius: 3, p: 3 }}>
-      <Typography variant="h6" color={NAVY} sx={{ fontWeight: 700, lineHeight: 1.5 }}>{name}</Typography>
+      <Typography variant="h6" color={NAVY} sx={{ fontWeight: 700, lineHeight: 1.5 }}>
+        <bdi dir={String(name || '').startsWith('@') ? 'ltr' : 'auto'}>{name}</bdi>
+      </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-        {role}، {timeAgo(appliedAt)} درخواست داد
+        <bdi dir={String(role || '').startsWith('@') ? 'ltr' : 'auto'}>{role}</bdi>، {timeAgo(appliedAt)} درخواست داد
       </Typography>
       {applicantPublicId && (
         <Button
